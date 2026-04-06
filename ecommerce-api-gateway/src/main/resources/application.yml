@@ -1,0 +1,45 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ECOMMERCE-API-GATEWAY
+
+  cloud:
+    gateway:
+      routes:
+        - id: ecommerce-auth-service
+          uri: lb://ECOMMERCE-AUTH-SERVICE
+          predicates:
+            - Path=/auth/**
+
+        - id: ecommerce-user-service
+          uri: lb://ECOMMERCE-USER-SERVICE
+          predicates:
+            - Path=/user/**
+
+        - id: ecommerce-product-service
+          uri: lb://ECOMMERCE-PRODUCT-SERVICE
+          predicates:
+            - Path=/product/**
+
+        - id: ecommerce-order-service
+          uri: lb://ECOMMERCE-ORDER-SERVICE
+          predicates:
+            - Path=/order/**
+
+        - id: ecommerce-cart-service
+          uri: lb://ECOMMERCE-CART-SERVICE
+          predicates:
+            - Path=/cart/**
+
+        # ✅ Optional catch-all (keep LAST)
+        - id: default-route
+          uri: lb://ECOMMERCE-USER-SERVICE
+          predicates:
+            - Path=/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka
