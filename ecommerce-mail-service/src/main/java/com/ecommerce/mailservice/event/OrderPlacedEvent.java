@@ -1,5 +1,7 @@
 package com.ecommerce.mailservice.event;
 
+import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,5 +22,7 @@ public class OrderPlacedEvent {
 	private String paymentMethod;
 
 	private String address;
+	
+	private List<OrderItemEvent> items;
 
 }

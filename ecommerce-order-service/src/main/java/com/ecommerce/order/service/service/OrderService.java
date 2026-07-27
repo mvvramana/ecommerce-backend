@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.ecommerce.order.service.dto.OrderItemDTO;
@@ -13,6 +12,7 @@ import com.ecommerce.order.service.dto.OrderResponse;
 import com.ecommerce.order.service.entity.Order;
 import com.ecommerce.order.service.entity.OrderItem;
 import com.ecommerce.order.service.entity.OrderStatus;
+import com.ecommerce.order.service.event.OrderItemEvent;
 import com.ecommerce.order.service.event.OrderPlacedEvent;
 import com.ecommerce.order.service.event.OrderStatusUpdatedEvent;
 import com.ecommerce.order.service.exception.InvalidOrderStateException;
@@ -32,8 +32,9 @@ public class OrderService {
 
 	private final OrderRepository orderRepository;
 
-	@Autowired
-	private MailService mailService; // make sure you have this
+	/*
+	 * @Autowired private MailService mailService; // make sure you have this
+	 */	
 	private final OrderPlacedProducer orderPlacedProducer;
 	private final OrderStatusProducer orderStatusProducer;
 
@@ -90,13 +91,22 @@ public class OrderService {
 		 */
 		// Publish Kafka Event
 		try {
+			List<OrderItemEvent> itemEvents = savedOrder.getItems()
+			        .stream()
+			        .map(item -> OrderItemEvent.builder()
+			                .name(item.getName())
+			                .quantity(item.getQuantity())
+			                .price(item.getPrice())
+			                .build())
+			        .toList();
 
 			OrderPlacedEvent event = OrderPlacedEvent.builder()
 					.orderId(savedOrder.getId())
 					.userEmail(savedOrder.getUserEmail())
 					.totalPrice(savedOrder.getTotalPrice())
 					.paymentMethod(savedOrder.getPaymentMethod())
-					.address(savedOrder.getAddress()).build();
+					.address(savedOrder.getAddress())
+					.items(itemEvents).build();
 
 			log.info("Publishing OrderPlacedEvent for Order ID: {}", savedOrder.getId());
 

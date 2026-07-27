@@ -3,6 +3,7 @@ package com.ecommerce.mailservice.consumer;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
+import com.ecommerce.mailservice.event.OrderItemEvent;
 import com.ecommerce.mailservice.event.OrderPlacedEvent;
 import com.ecommerce.mailservice.service.MailService;
 
@@ -25,6 +26,18 @@ public class OrderPlacedConsumer {
         log.info("Received OrderPlacedEvent : {}", event);
 
         String subject = "Order Placed Successfully";
+        
+        StringBuilder products = new StringBuilder();
+
+        for (OrderItemEvent item : event.getItems()) {
+            products.append("- ")
+                    .append(item.getName())
+                    .append(" (Qty: ")
+                    .append(item.getQuantity())
+                    .append(", Price: ₹")
+                    .append(item.getPrice())
+                    .append(")\n");
+        }
 
         String body = """
                 Dear Customer,
@@ -32,14 +45,16 @@ public class OrderPlacedConsumer {
                 Your order has been placed successfully.
 
                 Order ID : %d
+                
+                Ordered Items:
+
+                %s
 
                 Total Amount : ₹%.2f
 
                 Payment Method : %s
 
-                Delivery Address :
-
-                %s
+                Delivery Address : %s
 
                 Thank you for shopping with us.
 
@@ -49,6 +64,7 @@ public class OrderPlacedConsumer {
                 """
                 .formatted(
                         event.getOrderId(),
+                        products.toString(),
                         event.getTotalPrice(),
                         event.getPaymentMethod(),
                         event.getAddress());
