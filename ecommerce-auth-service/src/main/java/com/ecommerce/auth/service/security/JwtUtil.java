@@ -20,58 +20,49 @@ import io.jsonwebtoken.security.Keys;
 @Component
 public class JwtUtil {
 
-    private final Key key;
+	private final Key key;
 
-    @Autowired
-    private AuthRepository authRepository;
+	@Autowired
+	private AuthRepository authRepository;
 
-    // Constructor injection for secret
-    public JwtUtil(@Value("${jwt.secret}") String secret) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes());
-    }
+	// Constructor injection for secret
+	public JwtUtil(@Value("${jwt.secret}") String secret) {
+		this.key = Keys.hmacShaKeyFor(secret.getBytes());
+	}
 
-    public String generateToken(String email) {
-        Optional<User> optionalUser = authRepository.findByEmail(email);
-        if (optionalUser.isEmpty()) {
-            throw new RuntimeException("User not found with email: " + email);
-        }
-        User user = optionalUser.get();
-        String cleanRole = user.getRole().replace("ROLE_", "");
+	public String generateToken(String email) {
+		Optional<User> optionalUser = authRepository.findByEmail(email);
+		if (optionalUser.isEmpty()) {
+			throw new RuntimeException("User not found with email: " + email);
+		}
+		User user = optionalUser.get();
+		String cleanRole = user.getRole().replace("ROLE_", "");
 
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("role", cleanRole);
+		Map<String, Object> claims = new HashMap<>();
+		claims.put("role", cleanRole);
 
-        return Jwts.builder()
-                .setClaims(claims)
-                .setSubject(email)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 86400000))
-                .signWith(key)
-                .compact();
-    }
+		return Jwts.builder().setClaims(claims).setSubject(email).setIssuedAt(new Date())
+				.setExpiration(new Date(System.currentTimeMillis() + 86400000)).signWith(key).compact();
+	}
 
-    public Claims extractClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(key)
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
-    }
+	public Claims extractClaims(String token) {
+		return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
+	}
 
-    public String extractEmail(String token) {
-        return extractClaims(token).getSubject();
-    }
+	public String extractEmail(String token) {
+		return extractClaims(token).getSubject();
+	}
 
-    public String extractRole(String token) {
-        return extractClaims(token).get("role", String.class);
-    }
+	public String extractRole(String token) {
+		return extractClaims(token).get("role", String.class);
+	}
 
-    public boolean validateToken(String token) {
-        try {
-            Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
-    }
+	public boolean validateToken(String token) {
+		try {
+			Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
+	}
 }

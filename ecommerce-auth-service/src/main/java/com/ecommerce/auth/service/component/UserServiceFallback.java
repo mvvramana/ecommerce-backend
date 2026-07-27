@@ -11,15 +11,15 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class UserServiceFallback implements UserServiceClient {
 
-    @Override
-    public void createUser(UserRequestDTO request) {
-        log.error("User Service is DOWN. Fallback triggered for email: {}", request.getEmail());
+	@Override
+	public void createUser(UserRequestDTO request) {
+		log.error("User Service is DOWN. Fallback triggered for email: {}", request.getEmail());
 
-        // You can:
-        // 1. Just log (basic)
-        // 2. Save to retry queue (advanced)
-        // 3. Throw custom exception
+		// You can:
+		// 1. Just log (basic)
+		// 2. Save to retry queue (advanced)
+		// 3. Throw custom exception
 
-        throw new RuntimeException("User Service is unavailable. Please try again later.");
-    }
+		throw new RuntimeException("User Service is unavailable. Please try again later.");
+	}
 }

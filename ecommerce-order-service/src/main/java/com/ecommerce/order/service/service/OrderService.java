@@ -13,9 +13,13 @@ import com.ecommerce.order.service.dto.OrderResponse;
 import com.ecommerce.order.service.entity.Order;
 import com.ecommerce.order.service.entity.OrderItem;
 import com.ecommerce.order.service.entity.OrderStatus;
+import com.ecommerce.order.service.event.OrderPlacedEvent;
+import com.ecommerce.order.service.event.OrderStatusUpdatedEvent;
 import com.ecommerce.order.service.exception.InvalidOrderStateException;
 import com.ecommerce.order.service.exception.InvalidOrderStatusException;
 import com.ecommerce.order.service.exception.OrderNotFoundException;
+import com.ecommerce.order.service.producer.OrderPlacedProducer;
+import com.ecommerce.order.service.producer.OrderStatusProducer;
 import com.ecommerce.order.service.repository.OrderRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -30,6 +34,8 @@ public class OrderService {
 
 	@Autowired
 	private MailService mailService; // make sure you have this
+	private final OrderPlacedProducer orderPlacedProducer;
+	private final OrderStatusProducer orderStatusProducer;
 
 	public OrderResponse placeOrder(OrderRequest request) {
 		// ✅ Validate request
@@ -69,18 +75,38 @@ public class OrderService {
 		Order savedOrder = orderRepository.save(order);
 		log.info("Order placed successfully with ID: {}", savedOrder.getId());
 
-		// ✅ Send confirmation email
+		/*
+		 * // ✅ Send confirmation email try { String subject =
+		 * "Order Placed Successfully!"; String body = "Hi,\n\nYour order #" +
+		 * savedOrder.getId() + " has been placed successfully.\nTotal: ₹" +
+		 * savedOrder.getTotalPrice() + "\n\nThank you for shopping with us!";
+		 * 
+		 * mailService.sendEmail(savedOrder.getUserEmail(), subject, body);
+		 * log.info("Order confirmation email sent to {}", savedOrder.getUserEmail()); }
+		 * catch (Exception e) {
+		 * log.error("Failed to send order confirmation email: {}", e.getMessage()); }
+		 * 
+		 * 
+		 */
+		// Publish Kafka Event
 		try {
-			String subject = "Order Placed Successfully!";
-			String body = "Hi,\n\nYour order #" + savedOrder.getId() + " has been placed successfully.\nTotal: ₹"
-					+ savedOrder.getTotalPrice() + "\n\nThank you for shopping with us!";
 
-			mailService.sendEmail(savedOrder.getUserEmail(), subject, body);
-			log.info("Order confirmation email sent to {}", savedOrder.getUserEmail());
+			OrderPlacedEvent event = OrderPlacedEvent.builder()
+					.orderId(savedOrder.getId())
+					.userEmail(savedOrder.getUserEmail())
+					.totalPrice(savedOrder.getTotalPrice())
+					.paymentMethod(savedOrder.getPaymentMethod())
+					.address(savedOrder.getAddress()).build();
+
+			log.info("Publishing OrderPlacedEvent for Order ID: {}", savedOrder.getId());
+
+			orderPlacedProducer.sendOrderPlacedEvent(event);
+
+			log.info("OrderPlacedEvent published successfully.");
+
 		} catch (Exception e) {
-			log.error("Failed to send order confirmation email: {}", e.getMessage());
+			log.error("Failed to publish OrderPlacedEvent: {}", e.getMessage(), e);
 		}
-
 		return mapToResponse(savedOrder);
 	}
 
@@ -150,6 +176,15 @@ public class OrderService {
 
 		Order updatedOrder = orderRepository.save(order);
 		log.info("Order cancelled successfully with ID: {}", id);
+		
+		// ✅ Send order cancel email using kafka
+				OrderStatusUpdatedEvent event =
+				        OrderStatusUpdatedEvent.builder()
+				                .orderId(updatedOrder.getId())
+				                .userEmail(updatedOrder.getUserEmail())
+				                .status(updatedOrder.getStatus().name())
+				                .build();
+				orderStatusProducer.publish(event);
 
 		return mapToResponse(updatedOrder);
 	}
@@ -196,16 +231,26 @@ public class OrderService {
 		Order updatedOrder = orderRepository.save(order);
 		log.info("Order status updated to {}", newStatus);
 
-		// ✅ Send status update email (wrapped in try-catch to avoid blocking)
-		try {
-			String subject = "Order Status Updated!";
-			String body = "Hi,\n\nYour order #" + updatedOrder.getId() + " status has been updated to: " + newStatus
-					+ "\n\nThank you for shopping with us!";
-			mailService.sendEmail(updatedOrder.getUserEmail(), subject, body);
-			log.info("Order status email sent to {}", updatedOrder.getUserEmail());
-		} catch (Exception e) {
-			log.error("Failed to send order status email: {}", e.getMessage());
-		}
+		/*
+		 * // ✅ Send status update email (wrapped in try-catch to avoid blocking) try {
+		 * String subject = "Order Status Updated!"; String body = "Hi,\n\nYour order #"
+		 * + updatedOrder.getId() + " status has been updated to: " + newStatus +
+		 * "\n\nThank you for shopping with us!";
+		 * mailService.sendEmail(updatedOrder.getUserEmail(), subject, body);
+		 * log.info("Order status email sent to {}", updatedOrder.getUserEmail()); }
+		 * catch (Exception e) { log.error("Failed to send order status email: {}",
+		 * e.getMessage()); }
+		 */
+		
+	    // ✅ Send status update email using kafka
+		OrderStatusUpdatedEvent event =
+		        OrderStatusUpdatedEvent.builder()
+		                .orderId(updatedOrder.getId())
+		                .userEmail(updatedOrder.getUserEmail())
+		                .status(updatedOrder.getStatus().name())
+		                .build();
+
+		orderStatusProducer.publish(event);
 
 		return updatedOrder;
 	}

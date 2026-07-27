@@ -8,15 +8,17 @@ spring:
   cloud:
     gateway:
       routes:
+
         - id: ecommerce-auth-service
           uri: lb://ECOMMERCE-AUTH-SERVICE
+          #uri: http://localhost:8081
           predicates:
             - Path=/auth/**
 
         - id: ecommerce-user-service
           uri: lb://ECOMMERCE-USER-SERVICE
           predicates:
-            - Path=/user/**
+            - Path=/users/**
 
         - id: ecommerce-product-service
           uri: lb://ECOMMERCE-PRODUCT-SERVICE
@@ -33,13 +35,15 @@ spring:
           predicates:
             - Path=/cart/**
 
-        # ✅ Optional catch-all (keep LAST)
-        - id: default-route
-          uri: lb://ECOMMERCE-USER-SERVICE
+        - id: ecommerce-mail-service
+          uri: lb://ECOMMERCE-MAIL-SERVICE
           predicates:
-            - Path=/**
+            - Path=/mail/**
 
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka
+  
+  instance:
+    prefer-ip-address: true

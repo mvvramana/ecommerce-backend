@@ -1,4 +1,0 @@
-com\ecommerce\mailservice\service\MailService.class
-com\ecommerce\mailservice\consumer\UserRegistrationConsumer.class
-com\ecommerce\mailservice\event\UserRegistrationEvent.class
-com\ecommerce\mail\service\EcommerceMailServiceApplication.class

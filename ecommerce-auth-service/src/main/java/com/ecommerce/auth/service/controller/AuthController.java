@@ -26,10 +26,10 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AuthController {
 
-    private final JwtUtil jwtUtil;
-    private final AuthService authService;
+	private final JwtUtil jwtUtil;
+	private final AuthService authService;
 
-    @PostMapping("/login")
+	@PostMapping("/login")
 	public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
 		log.info("Login attempt for email: {}", request.getEmail());
 		authService.login(request.getEmail(), request.getPassword());
@@ -46,5 +46,5 @@ public class AuthController {
 		response.put("message", "User registered successfully ✅");
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
-    
+
 }
